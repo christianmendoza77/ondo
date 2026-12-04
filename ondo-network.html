@@ -1260,8 +1260,8 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
 //
 // v1 · GLIDE (default) · long glide + right-to-left wipe, answering Tudor's "doesn't convey speed"
 //   SPEC: tile x: 360px → 0; mask clipPath "inset(0% 0% 0% 100% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
-//     transition { duration: 0.7, ease: [0.22, 1, 0.36, 1] } (ease-out quint, both)
-//     order: street, portrait, monitor, 0.08s apart; delay 0.3s on load; once at 25% in view; off with reduced motion
+//     transition { duration: 0.6, ease: [0.22, 1, 0.36, 1] } (ease-out quint, both)
+//     order: street, portrait, monitor, 0.07s apart; delay 0.3s on load; once at 25% in view; off with reduced motion
 //
 // v2 · SQUARES · "squares expanding" (from Sargam's comment)
 //   The mosaic is born as a miniature of itself: one small square per tile, clustered where the gutters cross,
@@ -1287,7 +1287,7 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
   const onLoad = () => performance.now() < 1500;
 
   function glide() {
-    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', DUR = 700, STAGGER = 80, SHIFT = 360; // quint-out: softer start than expo, so the glide reads smooth
+    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', DUR = 600, STAGGER = 70, SHIFT = 360; // quint-out: softer start than expo, so the glide reads smooth
     const start = onLoad() ? 300 : 0;
     const tall = (t) => t.classList.contains('nw-tile--tall');
     const ordered = [...tiles].sort((a, b) => (tall(b) - tall(a)) || (pos(a).top - pos(b).top));
@@ -1347,6 +1347,7 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
     });
   }
 
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // switch reloads always land on the hero
   const MOTIONS = { v1: { label: 'v1', run: glide }, v2: { label: 'v2', run: squares }, v3: { label: 'v3', run: split } }; // v1 = glide, v2 = squares, v3 = split
   let current = new URLSearchParams(location.search).get('hero');
   if (!MOTIONS[current]) current = 'v1';
@@ -1369,12 +1370,12 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
   sync();
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    current = b.dataset.hero; sync(); // clicking the active one replays it
+    // Reload the page at the top so the hero copy and the tiles play together, as on a real first visit
     const u = new URL(location.href);
-    current === 'v1' ? u.searchParams.delete('hero') : u.searchParams.set('hero', current);
-    history.replaceState(null, '', u);
-    if (mosaic.getBoundingClientRect().bottom < 0) mosaic.scrollIntoView({ block: 'center' });
-    play();
+    b.dataset.hero === 'v1' ? u.searchParams.delete('hero') : u.searchParams.set('hero', b.dataset.hero);
+    u.hash = '';
+    history.scrollRestoration = 'manual';
+    location.assign(u);
   });
 
   if (reduced) return;
