@@ -27,6 +27,9 @@
     --fg-tertiary: #626262;
     --fg-tertiary-dark: #b1b1b1;
     --serif: 'ABC Arizona Text', Georgia, serif;
+    /* Max-width like ondo.finance: content caps at 1600px (1512 + 44px gutters); backgrounds stay full-bleed.
+       Used inside padding, so 100% is the page width. 0 below 1600px. */
+    --gx: max(0px, (100% - 1600px) / 2);
   }
 
   body {
@@ -144,7 +147,7 @@
     display: flex;
     align-items: center;
     gap: 40px;
-    padding: 92px 44px 40px; /* 20px under the nav, 40px at the bottom (Figma 17505:1942) */
+    padding: 92px calc(44px + var(--gx)) 40px; /* 20px under the nav, 40px at the bottom (Figma 17505:1942) */
     overflow: hidden;
   }
 
@@ -182,7 +185,7 @@
   @media (prefers-reduced-motion: reduce) { .nw-hero-in { animation: none; } }
 
   /* ── What is Ondo Network: three Purple/50 layer cards (Figma 17495:1950) ── */
-  .nw-what { padding: 120px 44px; display: flex; flex-direction: column; align-items: center; gap: 56px; }
+  .nw-what { padding: 120px calc(44px + var(--gx)); display: flex; flex-direction: column; align-items: center; gap: 56px; }
   .nw-what .nw-section-header { gap: 20px; }
   .nw-what-title { width: 900px; max-width: 100%; }
   .nw-what-body { color: var(--fg-secondary); width: 438px; max-width: 100%; }
@@ -203,7 +206,7 @@
   .nw-layer-desc { font-size: 16px; font-weight: 500; line-height: 1.32; letter-spacing: -0.16px; opacity: 0.6; }
 
   /* ── Benefits: title left, divided list right (Figma 17501:1415) ── */
-  .nw-benefits { padding: 120px 44px; display: flex; align-items: flex-start; gap: 64px; }
+  .nw-benefits { padding: 120px calc(44px + var(--gx)); display: flex; align-items: flex-start; gap: 64px; }
   .nw-benefits-head { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
   .nw-benefits-title { width: 560px; max-width: 100%; }
   .nw-benefits-title span { color: var(--fg-secondary); }
@@ -225,7 +228,7 @@
   /* ── Comparison: grey cells, darker Ondo column with an outline (Figma 17518:2257) ── */
   .nw-compare { padding: 80px 0 120px; display: flex; flex-direction: column; align-items: center; gap: 96px; }
   .nw-compare-title { width: 899px; max-width: 100%; }
-  .nw-table-wrap { width: 100%; padding: 0 96px; }
+  .nw-table-wrap { width: 100%; padding: 0 calc(96px + var(--gx)); }
 
   /* Feature column | 1px spacer | Ondo column | 1px spacer | 5 competitor columns */
   .nw-table {
@@ -291,7 +294,7 @@
   .nw-how {
     background: #000;
     color: #fff;
-    padding: 120px 44px 120px; /* Figma: top 120 */
+    padding: 120px calc(44px + var(--gx)) 120px; /* Figma: top 120 */
     display: flex; flex-direction: column; align-items: center;
     gap: 88px;
   }
@@ -455,7 +458,7 @@
   }
 
   /* ── Connect the story + closing CTA card (Figma 17477:1601) ── */
-  .nw-story { padding: 120px 44px; display: flex; flex-direction: column; align-items: center; gap: 80px; }
+  .nw-story { padding: 120px calc(44px + var(--gx)); display: flex; flex-direction: column; align-items: center; gap: 80px; }
   .nw-story-text { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
   .nw-story-title-wrap { display: flex; flex-direction: column; gap: 20px; }
   .nw-story-title span { color: inherit; }
@@ -504,7 +507,7 @@
     display: flex;
     flex-direction: column;
     gap: 112px;
-    padding: 44px;
+    padding: 44px calc(44px + var(--gx));
   }
 
   /* Nav columns */
@@ -599,7 +602,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 44px;
+    padding: 0 calc(44px + var(--gx));
     height: 76px;
     border-top: 1px solid #b1b1b1;
   }
