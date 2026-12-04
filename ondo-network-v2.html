@@ -43,6 +43,7 @@
   .nw-body-l { font-size: 20px; font-weight: 500; line-height: 1.32; letter-spacing: -0.2px; } /* bodyL-gx (Figma switched body copy from Arizona to Gellix) */
 
   .nw-section-header {
+    max-width: 100%; /* lets the fixed-width titles inside shrink on small screens */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -162,16 +163,23 @@
   .nw-tile { flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 24px; overflow: hidden; background: #161711; }
   .nw-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .nw-tile--tall { height: 376px; flex: 1 1 0; }
-  /* Perps-on-monitor tile is anchored top-left so the screen stays in view when the tile changes shape */
-  .nw-tile--mockup img { object-position: left top; }
+  /* Perps-on-monitor tile: the full 813×542 mockup (2x export) placed as in Figma, anchored top-left
+     so the screen stays in view when the tile changes shape */
+  .nw-tile--mockup { position: relative; }
+  .nw-tile--mockup img { position: absolute; left: -102px; top: -49px; width: 813px; height: auto; max-width: none; }
 
-  .nw-hero-in { animation: nw-hero-in 0.5s cubic-bezier(0.45, 0, 0.2, 1) calc(var(--n) * 60ms) both; }
+  /* Ondo's motion curve (ondo.foundation: Framer spring { bounce: 0 }) as a CSS linear() approximation.
+     Hero copy uses it at 0.8s; the hero photos at 1s (see the script). */
+  :root { --spring: linear(0, 0.0575, 0.1802, 0.3206, 0.4549, 0.5727, 0.6709, 0.7499, 0.812, 0.86, 0.8965, 0.9239, 0.9444, 0.9596, 0.9707, 0.9789, 0.9848, 0.9891, 0.9922, 0.9944, 0.996, 0.9972, 0.998, 0.9986, 1); }
+  .nw-hero-in { animation: nw-hero-in 0.8s var(--spring) calc(var(--n) * 60ms) both; }
   @keyframes nw-hero-in { from { opacity: 0; transform: translateY(16px); } }
 
   /* Hero photos fade in one after another on load (opacity only, no movement) */
-  .nw-tile { animation: nw-tile-fade 0.8s ease-out calc(200ms + var(--n, 0) * 150ms) both; }
-  @keyframes nw-tile-fade { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .nw-hero-in, .nw-tile { animation: none; } }
+  /* Hero tiles: "squares expanding" through a clip-path mask (script below) */
+  .nw-tile { will-change: clip-path; }
+  .nw-mosaic.is-pending .nw-tile { opacity: 0; }
+  .nw-mosaic.is-masked .nw-tile { border-radius: 0; }
+  @media (prefers-reduced-motion: reduce) { .nw-hero-in { animation: none; } }
 
   /* ── What is Ondo Network: three Purple/50 layer cards (Figma 17495:1950) ── */
   .nw-what { padding: 120px 44px; display: flex; flex-direction: column; align-items: center; gap: 56px; }
@@ -250,6 +258,10 @@
   .nw-cell--ondo { background: #d5e5cf; } /* Green/100 */
   .nw-yes { width: 12px; height: 12px; margin: 4px; display: block; }
   .nw-no { width: 20px; height: 20px; display: block; }
+
+  .nw-table { --per: 5; } /* competitor columns shown at once; the pager pages through the rest */
+  .nw-cell[hidden] { display: none; }
+  .nw-pager { display: none; }
 
   .nw-table-outline {
     position: absolute;
@@ -331,13 +343,13 @@
   .nw-how-diagram > *, .nw-how-layer > * { position: absolute; }
   .nw-how-layer { inset: 0; pointer-events: none; }
 
-  .nw-how-label { font-size: 14px; font-weight: 500; line-height: 1.32; letter-spacing: -0.14px; color: var(--purple-100); text-align: center; }
+  .nw-how-label { font-size: 16px; font-weight: 500; line-height: 1.32; letter-spacing: -0.16px; color: var(--purple-100); text-align: center; }
 
   .nw-how-node {
-    border-radius: 20px;
+    border-radius: 16px;
     background: var(--purple-500);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    font-size: 14px; font-weight: 500; line-height: 1.32; letter-spacing: -0.14px;
+    font-size: 16px; font-weight: 500; line-height: 1.32; letter-spacing: -0.16px;
   }
   .nw-how-node img { width: 24px; height: 24px; display: block; }
   .nw-how-node--side { width: 120px; height: 120px; top: 220px; }
@@ -345,7 +357,7 @@
   .nw-how-box { left: 352px; top: 180px; width: 200px; height: 200px; z-index: 1; transition: transform 0.6s var(--how-ease); }
   .nw-how-visual[data-step="3"] .nw-how-box { transform: translateX(-252px); } /* x 352 → 100 */
 
-  .nw-how-enclave { left: 292px; top: 120px; width: 320px; height: 320px; border: 1px dashed var(--purple-400); border-radius: 32px; }
+  .nw-how-enclave { left: 292px; top: 120px; width: 320px; height: 320px; border: 1px dashed var(--purple-400); border-radius: 24px; }
   .nw-how-line { height: 1px; background: var(--purple-400); }
 
   .nw-how-badge {
@@ -365,7 +377,7 @@
     background: var(--purple-600);
     display: flex; align-items: center; justify-content: center;
   }
-  .nw-how-attestor { width: 48px; height: 48px; border-radius: 10px; font-size: 14px; font-weight: 500; line-height: 1.32; letter-spacing: -0.14px; }
+  .nw-how-attestor { width: 48px; height: 48px; border-radius: 8px; font-size: 16px; font-weight: 500; line-height: 1.32; letter-spacing: -0.16px; }
   .nw-how-block { width: 56px; height: 56px; border-radius: 8px; }
   .nw-how-block img { width: 24px; height: 24px; display: block; }
 
@@ -375,6 +387,10 @@
   .nw-a--rise   { transform: translateY(8px); }
   .nw-a--grow-l { transform: scaleX(0); transform-origin: left center; }
   .nw-a--grow-r { transform: scaleX(0); transform-origin: right center; }
+  .nw-a--grow-t { transform: scaleY(0); transform-origin: center top; }
+  .nw-how-line--v { width: 1px; }
+  .nw-how-chip { padding: 5px 10px; border-radius: 6px; background: var(--purple-600); } /* sits on the enclave edge (mobile) */
+  .nw-how-diagram--m { display: none; }
   .nw-a--burst  { transform: scale(0); transform-box: view-box; transform-origin: 452px 280px; }
 
   .nw-how-visual[data-step="1"] .nw-how-layer--1 .nw-a,
@@ -655,65 +671,180 @@
     .nw-footer-bottom { padding: 20px; }
   }
 
-  /* ═══ Tablet / mobile: interim stacking only. The Third Pass has no tablet/mobile frames yet,
-     so these rules just keep the desktop layout usable until those breakpoints are designed. ═══ */
+  /* ═══ Tablet 900 (Figma 18057:1258) — applies ≤1024 ═══ */
+  .nw-br-m { display: none; }
+
   @media (max-width: 1024px) {
     .site-header { padding: 0; }
     .site-nav { width: 100%; padding: 12px 30px; border-radius: 0; box-shadow: none; }
     .nav-links { display: none; }
 
+    /* Nebula Tablet styles: h1 56, h2 44, h3 36, h6 20, bodyL 18, bodyM 16 */
     .nw-h2 { font-size: 44px; letter-spacing: -1.32px; }
     .nw-body-l { font-size: 18px; letter-spacing: -0.18px; }
 
-    .nw-hero { height: auto; min-height: 0; flex-direction: column; align-items: stretch; padding: 108px 30px 30px; }
+    /* Hero: copy on top (left-aligned), mosaic below: street | monitor + portrait */
+    .nw-hero { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 64px; padding: 120px 30px 44px; }
+    .nw-hero-content { gap: 40px; }
     .nw-hero-heading { font-size: 56px; letter-spacing: -1.68px; }
-    .nw-mosaic { flex: none; height: 560px; }
+    .nw-hero-body { width: 380px; }
+    .nw-mosaic { flex: none; height: 460px; gap: 16px; align-items: stretch; }
+    .nw-mosaic-col { gap: 16px; }
+    .nw-tile--tall { height: auto; }
+    .nw-tile--mockup img { left: -101px; top: -62px; }
+    .nw-tile--portrait img { object-position: 50% 30.8%; } /* Figma crop on the 412×222 tile */
 
-    .nw-what, .nw-benefits, .nw-story { padding: 96px 30px; }
-    .nw-layers { grid-template-columns: 1fr; }
-    .nw-benefits { flex-direction: column; gap: 40px; }
+    /* What is: three cards stay in one row */
+    .nw-what { padding: 96px 30px; gap: 48px; }
+    .nw-what-body { width: 384px; }
+    .nw-layer-card { padding: 28px; gap: 40px; }
+    .nw-layer-title { font-size: 20px; letter-spacing: -0.2px; }
+
+    /* Benefits: title above the list */
+    .nw-benefits { flex-direction: column; align-items: stretch; gap: 48px; padding: 80px 30px 96px; }
     .nw-benefits-list { flex: none; width: 100%; }
+    .nw-benefit { gap: 32px; }
+    .nw-benefit:last-child { padding-bottom: 0; }
+    .nw-benefit-title { font-size: 20px; letter-spacing: -0.2px; }
 
-    .nw-compare { padding: 64px 0 96px; gap: 64px; }
-    .nw-table-wrap { padding: 0 30px; overflow-x: auto; }
-    .nw-table { min-width: 1100px; }
+    /* Comparison: Ondo + 3 competitor columns, paged "1 / 2" */
+    .nw-compare { padding: 96px 0; gap: 64px; }
+    .nw-compare .nw-section-header { padding: 0 30px; }
+    .nw-table-wrap { padding: 0 30px; display: flex; flex-direction: column; gap: 24px; }
+    .nw-table { --per: 3; grid-template-columns: 242px 1px 1fr 1px repeat(3, 1fr); }
+    .nw-cell { padding: 20px 8px; }
+    .nw-cell--head { padding: 16px 12px; }
+    .nw-cell--corner { padding: 32px 24px; }
+    .nw-cell--feature { padding: 20px 16px 20px 24px; white-space: normal; }
+    .nw-pager { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+    .nw-pager-count { order: -1; font-size: 14px; font-weight: 500; line-height: 1.32; letter-spacing: -0.14px; }
+    .nw-pager-btn {
+      width: 40px; height: 40px; border-radius: 20px;
+      border: 1px solid #000; background: none; color: #000;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .nw-pager-btn svg { display: block; }
+    .nw-pager-btn:disabled { opacity: 0.4; cursor: default; }
 
-    .nw-how { padding: 64px 30px 96px; gap: 64px; }
-    .nw-how-module { flex-direction: column; align-items: stretch; gap: 40px; }
-    .nw-how-steps { flex: none; }
-    .nw-how-visual { flex: none; }
+    /* How it works: steps in a row with a top bar, diagram below */
+    .nw-how { padding: 96px 30px; gap: 64px; }
+    .nw-how-module { flex-direction: column; align-items: stretch; gap: 48px; }
+    .nw-how-steps { flex: none; flex-direction: row; gap: 8px; }
+    .nw-steps-line { top: 0; bottom: auto; left: 0; right: 0; width: auto; height: 2px; }
+    .nw-step { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0; }
+    .nw-step-bar { flex: 0 0 2px; width: 100%; }
+    .nw-step-content { padding: 24px 16px 0 0; gap: 12px; }
+    .nw-step-num { font-size: 18px; letter-spacing: -0.18px; }
+    .nw-step-title { font-size: 20px; letter-spacing: -0.2px; }
+    .nw-step-desc { width: var(--wt); }
+    .nw-how-visual { flex: none; width: 100%; }
 
-    .nw-story-text { flex-direction: column; align-items: flex-start; }
-    .nw-story-body { width: auto; max-width: 560px; }
-    .nw-cta { height: 520px; }
+    /* See it in action: the monitor spans the 840 content width */
+    .nw-action { padding: 96px 0 80px; gap: 56px; }
+    .nw-action .nw-section-header { width: 100%; padding: 0 30px; }
+    .nw-action-body { width: 360px; }
+    .nw-action-track { --w: calc((100vw - 60px) * 2967 / 2145); }
+    .nw-action-stage { top: calc(84px - var(--w) * 68 / 2967); } /* 24px under the 60px nav */
+
+    /* Closing CTA */
+    .nw-story { padding: 30px; }
+    .nw-cta { height: 420px; padding: 88px 44px; }
     .nw-cta-heading { font-size: 36px; letter-spacing: -0.72px; }
   }
 
+  /* ═══ Mobile 400 (Figma 18059:1889) — applies ≤768 ═══ */
   @media (max-width: 768px) {
     .site-nav { padding: 12px 20px; }
+
+    /* Nebula Mobile styles: h1 40, h2 32, h3 28, h6 18, bodyL 16, bodyM 15 */
+    .nw-eyebrow { font-size: 15px; letter-spacing: -0.15px; }
     .nw-h2 { font-size: 32px; letter-spacing: -0.64px; }
     .nw-body-l { font-size: 16px; letter-spacing: -0.16px; }
+    .nw-br-m { display: inline; }
 
-    .nw-hero { padding: 96px 20px 20px; }
+    /* Hero: monitor + portrait on the left, street centred on the right (negative space right) */
+    .nw-hero { padding: 100px 20px 48px; gap: 48px; }
     .nw-hero-heading { font-size: 40px; letter-spacing: -1.2px; }
-    .nw-hero-ctas { flex-direction: column; align-items: flex-start; }
-    .nw-mosaic { height: 420px; gap: 12px; }
+    .nw-hero-body { width: 338px; }
+    .nw-mosaic { flex-direction: row-reverse; align-items: center; gap: 12px; }
     .nw-mosaic-col { gap: 12px; }
-    .nw-tile--tall { height: 60%; }
+    .nw-tile--tall { flex: 1 1 0; height: 224px; }
+    .nw-tile--mockup img { left: -92px; top: -54px; width: 672px; }
+    .nw-tile--portrait img { object-position: 50% 50%; }
 
-    .nw-what, .nw-benefits, .nw-story { padding: 64px 20px; }
-    .nw-layer-card { padding: 24px; gap: 32px; }
-    .nw-benefit { padding: 24px 0; }
-    .nw-table-wrap { padding: 0 20px; }
+    .nw-what { padding: 80px 20px 64px; gap: 40px; }
+    .nw-what-body { width: 343px; }
+    .nw-layers { grid-template-columns: 1fr; gap: 12px; }
+    .nw-layer-card { padding: 24px; gap: 24px; }
+    .nw-layer-title { font-size: 18px; letter-spacing: -0.18px; }
+    .nw-layer-desc { font-size: 15px; letter-spacing: -0.15px; }
 
-    .nw-how { padding: 64px 20px; }
+    .nw-benefits { padding: 64px 20px; gap: 32px; }
+    .nw-benefit { padding: 24px 0; gap: 20px; }
+    .nw-benefit:last-child { padding-bottom: 24px; }
+    .nw-benefit-icon { flex: 0 0 44px; height: 44px; }
+    .nw-benefit-icon img { width: 24px; height: 24px; }
+    .nw-benefit-title { font-size: 18px; letter-spacing: -0.18px; }
+    .nw-benefit-desc { font-size: 15px; letter-spacing: -0.15px; }
+
+    /* Comparison: Ondo + 1 competitor column, paged "1 / 5", feature icons hidden */
+    .nw-compare { padding: 64px 0; gap: 56px; }
+    .nw-compare .nw-section-header { padding: 0 20px; gap: 20px; }
+    .nw-table-wrap { padding: 0 20px; gap: 28px; }
+    .nw-table { --per: 1; grid-template-columns: 142px 1px 1fr 1px 1fr; }
+    .nw-cell--head { padding: 14px 8px; }
+    .nw-cell--corner { font-size: 15px; letter-spacing: -0.15px; }
+    .nw-cell--feature { padding: 16px 12px 16px 16px; }
+    .nw-cell--feature img { display: none; }
+    .nw-pager { justify-content: space-between; }
+    .nw-pager-count { order: 0; }
+
+    /* How it works: number + title only; the active step's description sits under the row */
+    .nw-how { padding: 64px 20px; gap: 48px; }
+    .nw-step-content { padding: 16px 0 0; gap: 6px; }
+    .nw-step-num { font-size: 16px; letter-spacing: -0.16px; }
+    .nw-step-title { font-size: 18px; letter-spacing: -0.18px; }
     .nw-step-desc { display: none; }
-    .nw-how-active-desc { display: block; font-size: 15px; font-weight: 500; line-height: 1.32; color: var(--fg-tertiary-dark); }
-    .nw-how-visual { height: 300px; border-radius: 16px; }
-    .nw-how-diagram { top: 50%; transform: translate(-50%, -50%) scale(0.45); }
+    .nw-how-active-desc {
+      display: block; margin-top: -16px; max-width: 280px; text-wrap: balance;
+      font-size: 15px; font-weight: 500; line-height: 1.32; letter-spacing: -0.15px;
+      color: var(--fg-tertiary-dark);
+    }
+    .nw-how-visual { height: 552px; border-radius: 16px; }
+    .nw-how-diagram { display: none; }
+    .nw-how-diagram--m { display: block; width: 360px; height: 552px; }
+    .nw-how-diagram--m .nw-how-label,
+    .nw-how-diagram--m .nw-how-node,
+    .nw-how-diagram--m .nw-how-attestor { font-size: 15px; letter-spacing: -0.15px; }
+    .nw-how-diagram--m .nw-how-enclave { border-radius: 32px; }
+    .nw-how-diagram--m .nw-how-node--m { width: 96px; height: 96px; }
+    .nw-how-diagram--m .nw-how-block { width: 40px; height: 40px; }
+    .nw-how-diagram--m .nw-how-block img { width: 17px; height: 17px; }
+    .nw-how-diagram--m .nw-a--burst { transform-origin: 180px 252px; }
+    /* Secure hardware moves and resizes between the three slides */
+    .nw-how-diagram--m .nw-how-box {
+      left: 96px; top: 192px; width: 168px; height: 168px;
+      transition: left 0.6s var(--how-ease), top 0.6s var(--how-ease), width 0.6s var(--how-ease), height 0.6s var(--how-ease);
+    }
+    .nw-how-visual[data-step="2"] .nw-how-diagram--m .nw-how-box { left: 114px; top: 186px; width: 132px; height: 132px; }
+    .nw-how-visual[data-step="3"] .nw-how-diagram--m .nw-how-box { left: 96px; top: 38px; transform: none; }
 
-    .nw-cta { height: 420px; padding: 40px 20px; border-radius: 24px; }
-    .nw-cta-heading { font-size: 28px; letter-spacing: -0.56px; }
+    /* See it in action: the monitor runs edge to edge */
+    .nw-action { padding: 64px 0 48px; gap: 40px; }
+    .nw-action .nw-section-header { padding: 0 20px; }
+    .nw-action .nw-h2 { white-space: normal; width: 300px; }
+    .nw-action-body { width: 321px; }
+    .nw-action-track { --w: calc(100vw * 2967 / 2145); }
+
+    .nw-story { padding: 0 20px 20px; }
+    .nw-cta { height: auto; padding: 88px 44px; }
+    .nw-cta-content { width: 272px; }
+    .nw-cta-text { width: 100%; align-items: center; } /* body wraps at 272 while the heading overflows evenly */
+    .nw-cta-heading { font-size: 28px; letter-spacing: -0.56px; white-space: nowrap; } /* one line, wider than the 272 copy box as in Figma */
+
+    .nw-footer-nav { grid-template-columns: 139px max-content; column-gap: 36px; row-gap: 36px; }
+    .nw-footer-legal { gap: 24px; }
   }
 </style>
 </head>
@@ -744,7 +875,7 @@
       <p class="nw-eyebrow nw-hero-in" style="--n:0">Ondo Network</p>
       <h1 class="nw-hero-heading nw-hero-in" style="--n:1">
         Financial markets,
-        <span>moving at a new speed</span>
+        <span>moving at a<br class="nw-br-m"> new speed</span>
       </h1>
       <p class="nw-body-l nw-hero-body nw-hero-in" style="--n:2">Fast, private execution. Independently verifiable rules. Assets that remain yours to control.</p>
     </div>
@@ -756,8 +887,8 @@
   <div class="nw-mosaic" aria-hidden="true">
     <div class="nw-tile nw-tile--tall" style="--n:0"><img src="assets/network/tp/hero-tile-street.jpg" alt=""></div>
     <div class="nw-mosaic-col">
-      <div class="nw-tile" style="--n:1"><img src="assets/network/tp/hero-tile-woman.jpg" alt=""></div>
-      <div class="nw-tile nw-tile--mockup" style="--n:2"><img src="assets/network/tp/hero-tile-mockup.png" alt=""></div>
+      <div class="nw-tile nw-tile--mockup" style="--n:1"><img src="assets/network/tp/hero-mockup-full.png" alt=""></div>
+      <div class="nw-tile nw-tile--portrait" style="--n:2"><img src="assets/network/tp/hero-tile-woman.jpg" alt=""></div>
     </div>
   </div>
 </section>
@@ -866,6 +997,12 @@
       <!-- Feature rows are built by the script below from COMPARE_ROWS -->
       <div class="nw-table-outline" aria-hidden="true"></div>
     </div>
+    <!-- Tablet: 3 competitor columns per page ("1 / 2"); mobile: 1 per page ("1 / 5") -->
+    <div class="nw-pager">
+      <button class="nw-pager-btn" type="button" data-dir="-1" aria-label="Previous columns"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"/></svg></button>
+      <span class="nw-pager-count" aria-live="polite">1 / 1</span>
+      <button class="nw-pager-btn" type="button" data-dir="1" aria-label="Next columns"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M7.5 4.5 13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="square"/></svg></button>
+    </div>
   </div>
 </section>
 
@@ -886,7 +1023,7 @@
         <span class="nw-step-content">
           <span class="nw-step-num">01</span>
           <span class="nw-step-title">Execute</span>
-          <span class="nw-step-desc" style="--w:296px">Secure hardware runs applications privately, isolated in verified enclaves.</span>
+          <span class="nw-step-desc" style="--w:296px; --wt:203px">Secure hardware runs applications privately, isolated in verified enclaves.</span>
         </span>
       </button>
       <button class="nw-step" type="button" aria-pressed="false" data-ms="5000">
@@ -894,7 +1031,7 @@
         <span class="nw-step-content">
           <span class="nw-step-num">02</span>
           <span class="nw-step-title">Verify</span>
-          <span class="nw-step-desc" style="--w:304px">Independent attestors verify approved code and collectively provision keys.</span>
+          <span class="nw-step-desc" style="--w:304px; --wt:192px">Independent attestors verify approved code and collectively provision keys.</span>
         </span>
       </button>
       <button class="nw-step" type="button" aria-pressed="false" data-ms="5000">
@@ -902,7 +1039,7 @@
         <span class="nw-step-content">
           <span class="nw-step-num">03</span>
           <span class="nw-step-title">Settle</span>
-          <span class="nw-step-desc" style="--w:272px">Asset transfers settle on public blockchains, confirmed by attestors.</span>
+          <span class="nw-step-desc" style="--w:272px; --wt:169px">Asset transfers settle on public blockchains, confirmed by attestors.</span>
         </span>
       </button>
     </div>
@@ -936,13 +1073,13 @@
           <span class="nw-how-attestor nw-a nw-a--pop" style="left:286px; top:429px; --d:480ms">4</span>
           <span class="nw-how-attestor nw-a nw-a--pop" style="left:145px; top:256px; --d:540ms">5</span>
           <span class="nw-how-attestor nw-a nw-a--pop" style="left:286px; top:83px; --d:600ms">6</span>
-          <p class="nw-how-label nw-a nw-a--rise" style="left:302px; top:500px; width:300px; --d:650ms">Independent attestors</p>
+          <p class="nw-how-label nw-a nw-a--rise" style="left:302px; top:499px; width:300px; --d:650ms">Independent attestors</p>
         </div>
 
         <!-- Step 3 · Settle (Figma 17571:474): the box slides left, transfers settle block by block -->
         <div class="nw-how-layer nw-how-layer--3">
           <span class="nw-how-line nw-a nw-a--grow-l" style="left:300px; top:280px; width:160px; --d:300ms"></span>
-          <p class="nw-how-label nw-a nw-a--rise" style="left:310px; top:250px; width:140px; --d:450ms">Asset transfers</p>
+          <p class="nw-how-label nw-a nw-a--rise" style="left:310px; top:249px; width:140px; --d:450ms">Asset transfers</p>
           <span class="nw-how-block nw-a nw-a--pop" style="left:460px; top:252px; --s:0.8; --d:550ms"><img class="nw-a nw-a--pop" style="--d:950ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
           <span class="nw-how-line nw-a nw-a--grow-l" style="left:516px; top:280px; width:40px; --d:620ms"></span>
           <span class="nw-how-block nw-a nw-a--pop" style="left:556px; top:252px; --s:0.8; --d:650ms"><img class="nw-a nw-a--pop" style="--d:1030ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
@@ -950,10 +1087,53 @@
           <span class="nw-how-block nw-a nw-a--pop" style="left:652px; top:252px; --s:0.8; --d:750ms"><img class="nw-a nw-a--pop" style="--d:1110ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
           <span class="nw-how-line nw-a nw-a--grow-l" style="left:708px; top:280px; width:40px; --d:820ms"></span>
           <span class="nw-how-block nw-a nw-a--pop" style="left:748px; top:252px; --s:0.8; --d:850ms"><img class="nw-a nw-a--pop" style="--d:1190ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
-          <p class="nw-how-label nw-a nw-a--rise" style="left:460px; top:320px; width:344px; --d:1000ms">Public blockchains</p>
+          <p class="nw-how-label nw-a nw-a--rise" style="left:460px; top:319px; width:344px; --d:1000ms">Public blockchains</p>
         </div>
 
         <!-- Shared by all three steps -->
+        <div class="nw-how-node nw-how-box"><img src="assets/network/tp/hiw-chip.svg" alt="">Secure hardware</div>
+      </div>
+
+      <!-- Mobile: vertical 360×552 slides (Figma 18059:2081 Execute, 18113:1285 Verify ring, 18109:1778 Settle) -->
+      <div class="nw-how-diagram nw-how-diagram--m">
+        <div class="nw-how-layer nw-how-layer--1">
+          <div class="nw-how-enclave nw-a nw-a--pop" style="left:64px; top:160px; width:232px; height:232px; --s:0.92"></div>
+          <span class="nw-how-line nw-how-line--v nw-a nw-a--grow-t" style="left:180px; top:128px; height:64px; --d:300ms"></span>
+          <span class="nw-how-line nw-how-line--v nw-a nw-a--grow-t" style="left:180px; top:360px; height:64px; --d:450ms"></span>
+          <p class="nw-how-label nw-how-chip nw-a nw-a--rise" style="left:113px; top:145px; width:134px; --d:150ms">Private execution</p>
+          <span class="nw-how-badge nw-a nw-a--pop" style="left:268px; top:148px; --d:500ms"><img src="assets/network/tp/hiw-lock.svg" alt=""></span>
+          <div class="nw-how-node nw-how-node--m nw-a nw-a--pop" style="left:132px; top:32px; --s:0.85; --d:150ms"><img src="assets/network/tp/hiw-applications.svg" alt="">Applications</div>
+          <div class="nw-how-node nw-how-node--m nw-a nw-a--pop" style="left:132px; top:424px; --s:0.85; --d:600ms"><img src="assets/network/tp/hiw-signed-log.svg" alt="">Signed log</div>
+        </div>
+        <div class="nw-how-layer nw-how-layer--2">
+          <svg class="nw-how-spokes" width="360" height="552" viewBox="0 0 360 552">
+            <line class="nw-a nw-a--burst" style="--d:100ms" x1="180" y1="252" x2="180" y2="112"/>
+            <line class="nw-a nw-a--burst" style="--d:100ms" x1="180" y1="252" x2="301" y2="182"/>
+            <line class="nw-a nw-a--burst" style="--d:100ms" x1="180" y1="252" x2="301" y2="322"/>
+            <line class="nw-a nw-a--burst" style="--d:100ms" x1="180" y1="252" x2="180" y2="392"/>
+            <line class="nw-a nw-a--burst" style="--d:100ms" x1="180" y1="252" x2="59" y2="322"/>
+            <line class="nw-a nw-a--burst" style="--d:100ms" x1="180" y1="252" x2="59" y2="182"/>
+          </svg>
+          <span class="nw-how-attestor nw-a nw-a--pop" style="left:156px; top:88px; --d:300ms">1</span>
+          <span class="nw-how-attestor nw-a nw-a--pop" style="left:277px; top:158px; --d:360ms">2</span>
+          <span class="nw-how-attestor nw-a nw-a--pop" style="left:277px; top:298px; --d:420ms">3</span>
+          <span class="nw-how-attestor nw-a nw-a--pop" style="left:156px; top:368px; --d:480ms">4</span>
+          <span class="nw-how-attestor nw-a nw-a--pop" style="left:35px; top:298px; --d:540ms">5</span>
+          <span class="nw-how-attestor nw-a nw-a--pop" style="left:35px; top:158px; --d:600ms">6</span>
+          <p class="nw-how-label nw-a nw-a--rise" style="left:30px; top:444px; width:300px; --d:650ms">Independent attestors</p>
+        </div>
+        <div class="nw-how-layer nw-how-layer--3">
+          <span class="nw-how-line nw-how-line--v nw-a nw-a--grow-t" style="left:180px; top:206px; height:64px; --d:300ms"></span>
+          <p class="nw-how-label nw-a nw-a--rise" style="left:194px; top:228px; width:120px; text-align:left; --d:450ms">Asset transfers</p>
+          <span class="nw-how-block nw-a nw-a--pop" style="left:160px; top:270px; --s:0.8; --d:550ms"><img class="nw-a nw-a--pop" style="--d:950ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
+          <span class="nw-how-line nw-how-line--v nw-a nw-a--grow-t" style="left:180px; top:310px; height:16px; --d:620ms"></span>
+          <span class="nw-how-block nw-a nw-a--pop" style="left:160px; top:326px; --s:0.8; --d:650ms"><img class="nw-a nw-a--pop" style="--d:1030ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
+          <span class="nw-how-line nw-how-line--v nw-a nw-a--grow-t" style="left:180px; top:366px; height:16px; --d:720ms"></span>
+          <span class="nw-how-block nw-a nw-a--pop" style="left:160px; top:382px; --s:0.8; --d:750ms"><img class="nw-a nw-a--pop" style="--d:1110ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
+          <span class="nw-how-line nw-how-line--v nw-a nw-a--grow-t" style="left:180px; top:422px; height:16px; --d:820ms"></span>
+          <span class="nw-how-block nw-a nw-a--pop" style="left:160px; top:438px; --s:0.8; --d:850ms"><img class="nw-a nw-a--pop" style="--d:1190ms" src="assets/network/tp/hiw-check.svg" alt=""></span>
+          <p class="nw-how-label nw-a nw-a--rise" style="left:100px; top:494px; width:160px; --d:1000ms">Public blockchains</p>
+        </div>
         <div class="nw-how-node nw-how-box"><img src="assets/network/tp/hiw-chip.svg" alt="">Secure hardware</div>
       </div>
     </div>
@@ -1067,6 +1247,79 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
 </footer>
 
 <script>
+// ── Hero tiles: "squares expanding" (from Sargam's comment) ──
+// The mosaic is born as a miniature of itself: one small square per tile, clustered where the gutters cross,
+// pops in one by one; then the three squares expand together into the full tiles.
+//
+// HANDOFF SPEC (Framer Motion):
+//   squares:   48×48px, radius 8, each in the corner of its tile nearest the point where the gutters cross
+//              (the tall tile's square is vertically centred on that point), so they sit one gutter apart
+//   appear:    clipPath from a 0×0 point at the square's centre → the square
+//              transition { type: "spring", bounce: 0, duration: 0.3 }, 0.12s between squares
+//   order:     by position, left → right then top → bottom (desktop/tablet: street, monitor, portrait;
+//              mobile: monitor, portrait, street)
+//   hold:      0.15s after the last square appears
+//   expand:    clipPath square → "inset(0 round 24px)", all three together, radius 8 → 24
+//              transition { type: "spring", bounce: 0, duration: 1 }
+//   delay:     0.4s on load (after the headline); 0 when triggered by scroll
+//   trigger:   once, when 25% of the mosaic is in view
+//   corners:   while masked, the tiles drop their CSS radius and the clip-path draws it (keeps the squares at 8px)
+//   reduced motion: no animation, tiles shown as is
+// In this prototype the spring is approximated with a CSS linear() curve (--spring in the CSS).
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim();
+  const S = 48, R0 = 8, APPEAR = 300, STAGGER = 120, HOLD = 150, EXPAND = 1000;
+  const mosaic = document.querySelector('.nw-mosaic');
+  const tiles = [...mosaic.querySelectorAll('.nw-tile')];
+  const single = mosaic.querySelector('.nw-tile--tall');
+  const stacked = [...mosaic.querySelectorAll('.nw-mosaic-col .nw-tile')];
+  mosaic.classList.add('is-pending', 'is-masked'); // is-masked: the clip-path draws the corners, so the squares keep their 8px radius at the tile's corner
+
+  function origin() { // where the gutters cross
+    const a = single.getBoundingClientRect();
+    const [t, b] = stacked.map((el) => el.getBoundingClientRect());
+    return { x: a.left < t.left ? (a.right + t.left) / 2 : (t.right + a.left) / 2, y: (t.bottom + b.top) / 2 };
+  }
+  // The tile's square: in the corner nearest the origin (vertically centred on it for the tall tile)
+  function square(r, o) {
+    const left = r.right <= o.x ? r.right - S : r.left;
+    const top = r.bottom <= o.y ? r.bottom - S : r.top >= o.y ? r.top : o.y - S / 2;
+    return { left, top };
+  }
+  const box = (r, x, y, w, h, rad) =>
+    `inset(${y - r.top}px ${r.right - (x + w)}px ${r.bottom - (y + h)}px ${x - r.left}px round ${rad}px)`;
+
+  function play() {
+    const delay = performance.now() < 1500 ? 400 : 0;
+    const o = origin();
+    const pos = (t) => t.getBoundingClientRect();
+    const ordered = [...tiles].sort((a, b) => (Math.round(pos(a).left) - Math.round(pos(b).left)) || (pos(a).top - pos(b).top));
+    const expandAt = (tiles.length - 1) * STAGGER + APPEAR + HOLD, total = expandAt + EXPAND;
+    mosaic.classList.remove('is-pending');
+    ordered.forEach((t, i) => {
+      const r = t.getBoundingClientRect(), q = square(r, o);
+      const dot = box(r, q.left + S / 2, q.top + S / 2, 0, 0, 0); // collapsed at the square's centre
+      const sq = box(r, q.left, q.top, S, S, R0);
+      const start = i * STAGGER;
+      t.getAnimations().forEach((a) => a.cancel());
+      t.animate([
+        { clipPath: dot, offset: 0 },
+        { clipPath: dot, offset: start / total, easing: SPRING },
+        { clipPath: sq, offset: (start + APPEAR) / total },
+        { clipPath: sq, offset: expandAt / total, easing: SPRING },
+        { clipPath: 'inset(0px 0px 0px 0px round 24px)', offset: 1 }
+      ], { duration: total, delay, fill: 'both' }); // keeps the final 24px clip, which replaces the tile radius
+    });
+  }
+
+  new IntersectionObserver(([e], ob) => {
+    if (!e.isIntersecting) return;
+    ob.disconnect();
+    play();
+  }, { threshold: 0.25 }).observe(mosaic);
+})();
+
 // ── Comparison rows ──
 // true = supported (green dot), false = not supported (red cross).
 // Column order: Ondo Network, CEXs, Standard Public Blockchains, App-Specific Chains, ZK Exchanges, Permissioned Networks
@@ -1101,8 +1354,40 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
     cells.forEach((c) => table.insertBefore(c, outline));
   });
 
-  // Row index for the row-by-row entrance (9 grid cells per row, header row = 0)
-  table.querySelectorAll('.nw-cell').forEach((c, i) => c.style.setProperty('--r', Math.floor(i / 9)));
+  // Every cell gets an explicit row (also drives the row-by-row entrance) and, for the five
+  // competitor columns, an index so the pager can show 3 (tablet) or 1 (mobile) at a time.
+  const all = [...table.querySelectorAll('.nw-cell')];
+  const comp = [];
+  all.forEach((c, i) => {
+    const r = Math.floor(i / 9), k = i % 9;
+    c.style.setProperty('--r', r);
+    c.style.gridRow = r + 1;
+    if (k < 4) c.style.gridColumn = k + 1;
+    else { c.dataset.col = k - 4; comp.push(c); }
+  });
+
+  // Pager: competitor columns per page come from CSS (--per on the table)
+  const wrap = table.closest('.nw-table-wrap');
+  const count = wrap.querySelector('.nw-pager-count');
+  const [prev, next] = wrap.querySelectorAll('.nw-pager-btn');
+  let page = 0;
+  function layout() {
+    const per = parseInt(getComputedStyle(table).getPropertyValue('--per')) || 5;
+    const pages = Math.ceil(5 / per);
+    page = Math.min(page, pages - 1);
+    comp.forEach((c) => {
+      const slot = +c.dataset.col - page * per;
+      const on = slot >= 0 && slot < per;
+      c.hidden = !on;
+      if (on) c.style.gridColumn = 5 + slot;
+    });
+    count.textContent = (page + 1) + ' / ' + pages;
+    prev.disabled = page === 0;
+    next.disabled = page === pages - 1;
+  }
+  [prev, next].forEach((b) => b.addEventListener('click', () => { page += +b.dataset.dir; layout(); }));
+  addEventListener('resize', layout);
+  layout();
 
   const rowObserver = new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) return;
@@ -1125,6 +1410,7 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
   const autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let progress = null;
   let inView = false;
+  let current = 0;
 
   function show(i) {
     steps.forEach((s, n) => {
@@ -1134,12 +1420,16 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
     visual.dataset.step = i + 1;
     activeDesc.textContent = steps[i].querySelector('.nw-step-desc').textContent;
 
-    fill.style.top = steps[i].offsetTop + 'px';
-    fill.style.height = steps[i].offsetHeight + 'px';
+    const row = getComputedStyle(steps[i].parentNode).flexDirection === 'row';
+    const axis = row ? 'scaleX' : 'scaleY';
+    Object.assign(fill.style, row
+      ? { left: steps[i].offsetLeft + 'px', top: '0px', width: steps[i].offsetWidth + 'px', height: '100%', transformOrigin: 'left' }
+      : { left: '0px', top: steps[i].offsetTop + 'px', width: '100%', height: steps[i].offsetHeight + 'px', transformOrigin: 'top' });
+    current = i;
     if (progress) progress.cancel();
-    if (!autoplay) { fill.style.transform = 'scaleY(1)'; return; }
+    if (!autoplay) { fill.style.transform = axis + '(1)'; return; }
     progress = fill.animate(
-      [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+      [{ transform: axis + '(0)' }, { transform: axis + '(1)' }],
       { duration: Number(steps[i].dataset.ms) || STEP_MS, easing: 'linear', fill: 'forwards' }
     );
     progress.onfinish = () => show((i + 1) % steps.length);
@@ -1148,6 +1438,12 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
 
   steps.forEach((s, i) => s.addEventListener('click', () => show(i)));
   show(0);
+  // Re-measure the fill when the layout switches between the vertical list and the row of steps
+  let wasRow = getComputedStyle(steps[0].parentNode).flexDirection === 'row';
+  addEventListener('resize', () => {
+    const row = getComputedStyle(steps[0].parentNode).flexDirection === 'row';
+    if (row !== wasRow) { wasRow = row; show(current); }
+  });
 
   if (!autoplay) return;
   new IntersectionObserver(([e]) => {
