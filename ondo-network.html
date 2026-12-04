@@ -178,10 +178,18 @@
   @keyframes nw-hero-in { from { opacity: 0; transform: translateY(16px); } }
 
   /* Hero photos fade in one after another on load (opacity only, no movement) */
-  /* Hero tiles: "squares expanding" through a clip-path mask (script below) */
-  .nw-tile { will-change: clip-path; }
+  /* Hero tiles: two motion options (script below), picked with the temporary switch */
+  .nw-tile { will-change: transform, clip-path; }
   .nw-mosaic.is-pending .nw-tile { opacity: 0; }
   .nw-mosaic.is-masked .nw-tile { border-radius: 0; }
+
+  /* TEMPORARY: hero motion switch, to compare options. Remove once one is chosen. */
+  .hero-switch { position: fixed; top: 8px; right: 24px; z-index: 200; display: flex; gap: 2px;
+    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; mix-blend-mode: difference; color: #fff; }
+  .hero-switch button { font: inherit; color: inherit; background: none; border: 0; padding: 4px; cursor: pointer; opacity: .35; transition: opacity .2s; }
+  .hero-switch button:hover { opacity: .7; }
+  @media (max-width: 1024px) { .hero-switch { top: 72px; right: 12px; } } /* nav goes full width here, so sit just below it */
+  .hero-switch button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { .nw-hero-in { animation: none; } }
 
   /* ── What is Ondo Network: three Purple/50 layer cards (Figma 17495:1950) ── */
@@ -1246,72 +1254,131 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
 </footer>
 
 <script>
-// ── Hero tiles: "squares expanding" (from Sargam's comment) ──
-// The mosaic is born as a miniature of itself: one small square per tile, clustered where the gutters cross,
-// pops in one by one; then the three squares expand together into the full tiles.
+// ── Hero tiles: motion options (TEMPORARY switch, top right: v1 · v2 · v3, to help choose) ──
+// Default is v1 (glide). Pick another with the switch or with ?hero=v2 / ?hero=v3 in the URL (shareable).
+// Once one is chosen: keep its function, drop the other, the switch markup/CSS and the URL handling.
 //
-// HANDOFF SPEC (Framer Motion):
+// v1 · GLIDE (default) · long glide + right-to-left wipe, answering Tudor's "doesn't convey speed"
+//   SPEC: tile x: 360px → 0; mask clipPath "inset(0% 0% 0% 100% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
+//     transition { duration: 0.7, ease: [0.22, 1, 0.36, 1] } (ease-out quint, both)
+//     order: street, portrait, monitor, 0.08s apart; delay 0.3s on load; once at 25% in view; off with reduced motion
+//
+// v2 · SQUARES · "squares expanding" (from Sargam's comment)
+//   The mosaic is born as a miniature of itself: one small square per tile, clustered where the gutters cross,
+//   pops in one by one; then the three squares expand together into the full tiles.
 //   squares:   48×48px, radius 8, each in the corner of its tile nearest the point where the gutters cross
 //              (the tall tile's square is vertically centred on that point), so they sit one gutter apart
 //   appear:    clipPath from a 0×0 point at the square's centre → the square
-//              transition { type: "spring", bounce: 0, duration: 0.3 }, 0.12s between squares
-//   order:     by position, left → right then top → bottom (desktop/tablet: street, portrait, monitor;
-//              mobile: portrait, monitor, street)
-//   hold:      0.15s after the last square appears
+//              transition { type: "spring", bounce: 0, duration: 0.24 }, 0.1s between squares
+//   order:     by position, left → right then top → bottom
+//   hold:      0.08s after the last square appears
 //   expand:    clipPath square → "inset(0 round 24px)", all three together, radius 8 → 24
-//              transition { type: "spring", bounce: 0, duration: 1 }
-//   delay:     0.4s on load (after the headline); 0 when triggered by scroll
-//   trigger:   once, when 25% of the mosaic is in view
+//              transition { type: "spring", bounce: 0, duration: 0.7 }
+//   delay:     0.32s on load (after the headline); 0 when triggered by scroll
 //   corners:   while masked, the tiles drop their CSS radius and the clip-path draws it (keeps the squares at 8px)
-//   reduced motion: no animation, tiles shown as is
-// In this prototype the spring is approximated with a CSS linear() curve (--spring in the CSS).
+//   The spring is approximated with a CSS linear() curve (--spring in the CSS).
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim();
-  const S = 48, R0 = 8, APPEAR = 300, STAGGER = 120, HOLD = 150, EXPAND = 1000;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mosaic = document.querySelector('.nw-mosaic');
   const tiles = [...mosaic.querySelectorAll('.nw-tile')];
   const single = mosaic.querySelector('.nw-tile--tall');
   const stacked = [...mosaic.querySelectorAll('.nw-mosaic-col .nw-tile')];
-  mosaic.classList.add('is-pending', 'is-masked'); // is-masked: the clip-path draws the corners, so the squares keep their 8px radius at the tile's corner
+  const pos = (t) => t.getBoundingClientRect();
+  const onLoad = () => performance.now() < 1500;
 
-  function origin() { // where the gutters cross
-    const a = single.getBoundingClientRect();
-    const [t, b] = stacked.map((el) => el.getBoundingClientRect());
-    return { x: a.left < t.left ? (a.right + t.left) / 2 : (t.right + a.left) / 2, y: (t.bottom + b.top) / 2 };
-  }
-  // The tile's square: in the corner nearest the origin (vertically centred on it for the tall tile)
-  function square(r, o) {
-    const left = r.right <= o.x ? r.right - S : r.left;
-    const top = r.bottom <= o.y ? r.bottom - S : r.top >= o.y ? r.top : o.y - S / 2;
-    return { left, top };
-  }
-  const box = (r, x, y, w, h, rad) =>
-    `inset(${y - r.top}px ${r.right - (x + w)}px ${r.bottom - (y + h)}px ${x - r.left}px round ${rad}px)`;
-
-  function play() {
-    const delay = performance.now() < 1500 ? 400 : 0;
-    const o = origin();
-    const pos = (t) => t.getBoundingClientRect();
-    const ordered = [...tiles].sort((a, b) => (Math.round(pos(a).left) - Math.round(pos(b).left)) || (pos(a).top - pos(b).top));
-    const expandAt = (tiles.length - 1) * STAGGER + APPEAR + HOLD, total = expandAt + EXPAND;
-    mosaic.classList.remove('is-pending');
+  function glide() {
+    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', DUR = 700, STAGGER = 80, SHIFT = 360; // quint-out: softer start than expo, so the glide reads smooth
+    const start = onLoad() ? 300 : 0;
+    const tall = (t) => t.classList.contains('nw-tile--tall');
+    const ordered = [...tiles].sort((a, b) => (tall(b) - tall(a)) || (pos(a).top - pos(b).top));
     ordered.forEach((t, i) => {
-      const r = t.getBoundingClientRect(), q = square(r, o);
-      const dot = box(r, q.left + S / 2, q.top + S / 2, 0, 0, 0); // collapsed at the square's centre
-      const sq = box(r, q.left, q.top, S, S, R0);
-      const start = i * STAGGER;
-      t.getAnimations().forEach((a) => a.cancel());
       t.animate([
-        { clipPath: dot, offset: 0 },
-        { clipPath: dot, offset: start / total, easing: SPRING },
-        { clipPath: sq, offset: (start + APPEAR) / total },
-        { clipPath: sq, offset: expandAt / total, easing: SPRING },
-        { clipPath: 'inset(0px 0px 0px 0px round 24px)', offset: 1 }
-      ], { duration: total, delay, fill: 'both' }); // keeps the final 24px clip, which replaces the tile radius
+        { transform: `translate3d(${SHIFT}px, 0, 0)`, clipPath: 'inset(0% 0% 0% 100% round 24px)' },
+        { transform: 'translate3d(0, 0, 0)', clipPath: 'inset(0% 0% 0% 0% round 24px)' }
+      ], { duration: DUR, delay: start + i * STAGGER, easing: EASE, fill: 'backwards' });
     });
   }
 
+  // v3 · SPLIT · each card opens from its horizontal centre line, up and down at once; the photo inside doesn't move
+  //   SPEC: mask clipPath "inset(50% 0% 50% 0% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
+  //     transition { duration: 0.7, ease: [0.16, 1, 0.3, 1] } (ease-out expo)
+  //     order: street, portrait, monitor, 0.18s apart; delay 0.3s on load; once at 25% in view
+  function split() {
+    const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)', DUR = 700, STAGGER = 180;
+    const start = onLoad() ? 300 : 0;
+    const tall = (t) => t.classList.contains('nw-tile--tall');
+    const ordered = [...tiles].sort((a, b) => (tall(b) - tall(a)) || (pos(a).top - pos(b).top));
+    ordered.forEach((t, i) => {
+      t.animate([
+        { clipPath: 'inset(50% 0% 50% 0% round 24px)' },
+        { clipPath: 'inset(0% 0% 0% 0% round 24px)' }
+      ], { duration: DUR, delay: start + i * STAGGER, easing: EASE, fill: 'backwards' });
+    });
+  }
+
+  function squares() {
+    const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim();
+    const S = 48, R0 = 8, APPEAR = 240, STAGGER = 100, HOLD = 80, EXPAND = 700;
+    const a = single.getBoundingClientRect();
+    const [t0, b0] = stacked.map(pos);
+    const o = { x: a.left < t0.left ? (a.right + t0.left) / 2 : (t0.right + a.left) / 2, y: (t0.bottom + b0.top) / 2 };
+    const square = (r) => ({
+      left: r.right <= o.x ? r.right - S : r.left,
+      top: r.bottom <= o.y ? r.bottom - S : r.top >= o.y ? r.top : o.y - S / 2
+    });
+    const box = (r, x, y, w, h, rad) =>
+      `inset(${y - r.top}px ${r.right - (x + w)}px ${r.bottom - (y + h)}px ${x - r.left}px round ${rad}px)`;
+    const delay = onLoad() ? 320 : 0;
+    const ordered = [...tiles].sort((a, b) => (Math.round(pos(a).left) - Math.round(pos(b).left)) || (pos(a).top - pos(b).top));
+    const expandAt = (tiles.length - 1) * STAGGER + APPEAR + HOLD, total = expandAt + EXPAND;
+    mosaic.classList.add('is-masked');
+    ordered.forEach((t, i) => {
+      const r = pos(t), q = square(r);
+      const dot = box(r, q.left + S / 2, q.top + S / 2, 0, 0, 0);
+      const sq = box(r, q.left, q.top, S, S, R0);
+      const st = i * STAGGER;
+      t.animate([
+        { clipPath: dot, offset: 0 },
+        { clipPath: dot, offset: st / total, easing: SPRING },
+        { clipPath: sq, offset: (st + APPEAR) / total },
+        { clipPath: sq, offset: expandAt / total, easing: SPRING },
+        { clipPath: 'inset(0px 0px 0px 0px round 24px)', offset: 1 }
+      ], { duration: total, delay, fill: 'both' });
+    });
+  }
+
+  const MOTIONS = { v1: { label: 'v1', run: glide }, v2: { label: 'v2', run: squares }, v3: { label: 'v3', run: split } }; // v1 = glide, v2 = squares, v3 = split
+  let current = new URLSearchParams(location.search).get('hero');
+  if (!MOTIONS[current]) current = 'v1';
+
+  function play() {
+    tiles.forEach((t) => t.getAnimations().forEach((an) => an.cancel()));
+    mosaic.classList.remove('is-pending', 'is-masked');
+    if (!reduced) MOTIONS[current].run();
+  }
+
+  // Temporary switch
+  const bar = document.createElement('div');
+  bar.className = 'hero-switch';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Hero motion (temporary)');
+  bar.innerHTML =
+    Object.entries(MOTIONS).map(([k, m]) => `<button type="button" data-hero="${k}">${m.label}</button>`).join('');
+  document.body.appendChild(bar);
+  const sync = () => bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hero === current)));
+  sync();
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    current = b.dataset.hero; sync(); // clicking the active one replays it
+    const u = new URL(location.href);
+    current === 'v1' ? u.searchParams.delete('hero') : u.searchParams.set('hero', current);
+    history.replaceState(null, '', u);
+    if (mosaic.getBoundingClientRect().bottom < 0) mosaic.scrollIntoView({ block: 'center' });
+    play();
+  });
+
+  if (reduced) return;
+  mosaic.classList.add('is-pending');
   new IntersectionObserver(([e], ob) => {
     if (!e.isIntersecting) return;
     ob.disconnect();
