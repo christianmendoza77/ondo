@@ -699,7 +699,7 @@
     .nw-mosaic-col { gap: 16px; }
     .nw-tile--tall { height: auto; }
     .nw-tile--mockup img { left: -101px; top: -62px; }
-    .nw-tile--portrait img { object-position: 50% 30.8%; } /* Figma crop on the 412×222 tile */
+    .nw-tile--portrait img { object-position: 50% 50%; } /* architecture tile: centred crop on the 412×222 tile */
 
     /* What is: three cards stay in one row */
     .nw-what { padding: 96px 30px; gap: 48px; }
@@ -892,9 +892,9 @@
     </div>
   </div>
   <div class="nw-mosaic" aria-hidden="true">
-    <div class="nw-tile nw-tile--tall" style="--n:0"><img src="assets/network/tp/hero-tile-street.jpg" alt=""></div>
+    <div class="nw-tile nw-tile--tall" style="--n:0"><img src="assets/network/tp/hero-tile-people.jpg" alt=""></div>
     <div class="nw-mosaic-col">
-      <div class="nw-tile nw-tile--portrait" style="--n:1"><img src="assets/network/tp/hero-tile-woman.jpg" alt=""></div>
+      <div class="nw-tile nw-tile--portrait" style="--n:1"><img src="assets/network/tp/hero-tile-architecture.jpg" alt=""></div>
       <div class="nw-tile nw-tile--mockup" style="--n:2"><img src="assets/network/tp/hero-mockup-full.png" alt=""></div>
     </div>
   </div>
@@ -1259,7 +1259,7 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
 // Once one is chosen: keep its function, drop the other, the switch markup/CSS and the URL handling.
 //
 // v1 · GLIDE (default) · long glide + right-to-left wipe, answering Tudor's "doesn't convey speed"
-//   SPEC: tile x: 360px → 0; mask clipPath "inset(0% 0% 0% 100% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
+//   SPEC: tile x: 280px → 0; mask clipPath "inset(0% 0% 0% 100% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
 //     transition { duration: 0.6, ease: [0.22, 1, 0.36, 1] } (ease-out quint, both)
 //     order: street, portrait, monitor, 0.07s apart; delay 0.3s on load; once at 25% in view; off with reduced motion
 //
@@ -1287,7 +1287,7 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
   const onLoad = () => performance.now() < 1500;
 
   function glide() {
-    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', DUR = 600, STAGGER = 70, SHIFT = 360; // quint-out: softer start than expo, so the glide reads smooth
+    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', DUR = 600, STAGGER = 70, SHIFT = 280; // quint-out: softer start than expo, so the glide reads smooth
     const start = onLoad() ? 300 : 0;
     const tall = (t) => t.classList.contains('nw-tile--tall');
     const ordered = [...tiles].sort((a, b) => (tall(b) - tall(a)) || (pos(a).top - pos(b).top));
