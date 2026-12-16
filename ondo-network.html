@@ -16,9 +16,11 @@
   :root {
     --purple-50:  #f6edff;
     --purple-100: #e9d4fc;
+    --purple-300: #b770fa;
     --purple-400: #7e2ec9;
     --purple-500: #450e78;
     --purple-600: #1e0338;
+    --green-50:  #ebf0e7;
     --green-300: #1da66a;
     --bg-secondary: #1d1d1d;  /* button primary */
     --gray-100: #f0f0f0;      /* bg-secondary */
@@ -138,20 +140,22 @@
     white-space: nowrap;
   }
 
-  /* ── Hero: copy on the left, three-tile photo mosaic on the right (Figma 17505:1942) ── */
+  /* ── Hero A2 · Grid + trails (Figma 18726:4458): copy on the left, a grid of squares bleeding off the right edge.
+     Five purple trails run left to right in steps (stroboscopic): head Purple/500, then Purple/400 one cell
+     behind, Purple/300 three behind, a Green/50 ghost six behind. Grid and trails are built by the script. */
   .nw-hero {
+    position: relative;
     height: 100vh;
     height: 100dvh;
     min-height: 720px;
     background: #fff;
     display: flex;
     align-items: center;
-    gap: 40px;
-    padding: 92px calc(44px + var(--gx)) 40px; /* 20px under the nav, 40px at the bottom (Figma 17505:1942) */
+    padding: 92px calc(44px + var(--gx)) 44px;
     overflow: hidden;
   }
 
-  .nw-hero-content { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 48px; }
+  .nw-hero-content { position: relative; z-index: 1; width: 728px; max-width: 100%; display: flex; flex-direction: column; gap: 48px; }
   .nw-hero-top { display: flex; flex-direction: column; gap: 20px; }
   .nw-hero-heading { font-size: 72px; font-weight: 500; line-height: 1.05; letter-spacing: -2.16px; }
   .nw-hero-heading span { display: block; color: var(--fg-tertiary); }
@@ -160,16 +164,31 @@
   .nw-btn--ghost { border: 1px solid rgba(240,240,240,0.3); color: #000; }
   .nw-btn--ghost:hover { border-color: rgba(0,0,0,0.15); }
 
-  /* Mosaic 576 wide: a 392-tall tile centred on the left, two stacked tiles filling the height */
-  .nw-mosaic { flex: 0 0 576px; align-self: stretch; display: flex; align-items: center; gap: 20px; }
-  .nw-mosaic-col { flex: 1 1 0; align-self: stretch; display: flex; flex-direction: column; gap: 20px; }
-  .nw-tile { flex: 1 1 0; min-width: 0; min-height: 0; border-radius: 24px; overflow: hidden; background: #161711; }
-  .nw-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .nw-tile--tall { height: 376px; flex: 1 1 0; }
-  /* Perps-on-monitor tile: the full 813×542 mockup (2x export) placed as in Figma, anchored top-left
-     so the screen stays in view when the tile changes shape */
-  .nw-tile--mockup { position: relative; }
-  .nw-tile--mockup img { position: absolute; left: -102px; top: -49px; width: 813px; height: auto; max-width: none; }
+  /* Grid: 620 wide, flush right, full hero height (Figma). 40px squares on a 48px pitch, radius 9;
+     the two left columns shrink (32, 24) and fade (5% → 3% black) into the copy side. */
+  .nw-grid { position: absolute; top: 0; right: 0; bottom: 0; width: 620px; overflow: hidden; pointer-events: none; }
+  .nw-grid i {
+    position: absolute; border-radius: var(--r, 9px);
+    background: rgba(0, 0, 0, 0.05);
+    transition: background-color 0.24s ease-out; /* trails switch on instantly, fade off */
+  }
+  .nw-grid i.sm { background: rgba(0, 0, 0, 0.03); }
+  .nw-grid i[data-c] { transition-duration: 0.12s; } /* lighting up: quick fade in */
+  .nw-grid i[data-c="5"] { background: var(--purple-500); }
+  .nw-grid i[data-c="4"] { background: var(--purple-400); }
+  .nw-grid i[data-c="3"] { background: var(--purple-300); }
+  .nw-grid i[data-c="g"] { background: var(--green-50); }
+  .nw-grid i.sm[data-c="g"] { background: var(--purple-50); } /* Figma: the ghost turns Purple/50 on the faded edge */
+  .nw-grid i[data-c="f"] { background: var(--purple-50); }
+  /* small faded edge columns: trails passing through stay soft */
+  .nw-grid i.sm[data-c="5"] { background: var(--purple-300); }
+  .nw-grid i.sm[data-c="3"], .nw-grid i.sm[data-c="4"] { background: var(--purple-100); }
+  .nw-grid i { transition-duration: 0.5s; } /* random blocks: slow fade out */
+  .nw-grid i.land { animation: nw-land 0.32s cubic-bezier(.2, .9, .3, 1.4); } /* head clicks into place */
+  @keyframes nw-land { from { transform: scale(0.82); } }
+  .nw-grid i.tr, .nw-grid i.tr[data-c] { transition: none; } /* trails: crisp, keeps the off cells inside a trail visible while it moves */
+  .nw-grid { animation: nw-grid-in 1s ease-out 0.2s both; }
+  @keyframes nw-grid-in { from { opacity: 0; } }
 
   /* Ondo's motion curve (ondo.foundation: Framer spring { bounce: 0 }) as a CSS linear() approximation.
      Hero copy uses it at 0.8s; the hero photos at 1s (see the script). */
@@ -177,23 +196,10 @@
   .nw-hero-in { animation: nw-hero-in 0.8s var(--spring) calc(var(--n) * 60ms) both; }
   @keyframes nw-hero-in { from { opacity: 0; transform: translateY(16px); } }
 
-  /* Hero photos fade in one after another on load (opacity only, no movement) */
-  /* Hero tiles: two motion options (script below), picked with the temporary switch */
-  .nw-tile { will-change: transform, clip-path; }
-  .nw-mosaic.is-pending .nw-tile { opacity: 0; }
-  .nw-mosaic.is-masked .nw-tile { border-radius: 0; }
-
-  /* TEMPORARY: hero motion switch, to compare options. Remove once one is chosen. */
-  .hero-switch { position: fixed; top: 8px; right: 24px; z-index: 200; display: flex; gap: 2px;
-    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; mix-blend-mode: difference; color: #fff; }
-  .hero-switch button { font: inherit; color: inherit; background: none; border: 0; padding: 4px; cursor: pointer; opacity: .35; transition: opacity .2s; }
-  .hero-switch button:hover { opacity: .7; }
-  @media (max-width: 1024px) { .hero-switch { top: 72px; right: 12px; } } /* nav goes full width here, so sit just below it */
-  .hero-switch button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
-  @media (prefers-reduced-motion: reduce) { .nw-hero-in { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .nw-hero-in, .nw-grid { animation: none; } }
 
   /* ── What is Ondo Network: three Purple/50 layer cards (Figma 17495:1950) ── */
-  .nw-what { padding: 120px calc(44px + var(--gx)); display: flex; flex-direction: column; align-items: center; gap: 56px; }
+  .nw-what { padding: 160px calc(44px + var(--gx)) 120px; display: flex; flex-direction: column; align-items: center; gap: 56px; }
   .nw-what .nw-section-header { gap: 20px; }
   .nw-what-title { width: 900px; max-width: 100%; }
   .nw-what-body { color: var(--fg-secondary); width: 438px; max-width: 100%; }
@@ -413,56 +419,73 @@
   }
   @media (prefers-reduced-motion: reduce) { .nw-a, .nw-how-box { transition: none !important; } }
 
-  /* ── See it in action: light, Perps on a monitor (Figma 17560:1995) ── */
-  .nw-action { padding: 120px 0 80px; display: flex; flex-direction: column; align-items: center; gap: 80px; } /* Figma 64, +16 so the copy breathes above the zoomed monitor */
+  /* ── See it in action: dark, Perps on a vector laptop (Figma 18809:4731, start state 18815:456) ──
+     Joins How it works (also #000) as one dark block. The laptop is built from divs (bezel, camera, hinge,
+     base, notch) around the screen capture; --w is its full width (Figma 1270), every part scales with it.
+     Scroll-linked, like the old monitor: a sticky stage pins the laptop while the scroll turns it from
+     tilted back 28° (top away, hinged at the base, as in the start-state frame) to facing you.
+     JS sets --p (0 → 1) on the stage; reduced motion leaves it flat. */
+  .nw-action {
+    background: #000; color: #fff;
+    padding: 120px 0; display: flex; flex-direction: column; align-items: center; gap: 88px;
+    overflow: clip;
+    container-type: inline-size; /* the laptop sizes to this section's width */
+  }
   .nw-action .nw-section-header { width: 720px; max-width: 100%; padding: 0 20px; }
   .nw-action .nw-h2 { white-space: nowrap; } /* one line in Figma */
-  .nw-action-body { color: var(--fg-tertiary); width: 460px; max-width: 100%; }
-  /* Scroll-linked monitor, like apple.com/studio-display's hero (native scroll, no jacking).
-     The monitor sits 64px under the copy, ending at 1073 wide (Figma 1187, trimmed to fit). A sticky stage pins it
-     with the bezel's top edge (y 25 of the export's 870) 24px under the nav (96px from the top);
-     while pinned, scroll progress scales it from "bezel 80px from the viewport sides" down to 1.
-     The track is the monitor's height plus 80vh of scroll distance. JS sets --s. */
-  .nw-action { overflow: clip; }
-  .nw-action-track {
-    --w: min(1073px, calc(100vw - 40px)); /* Figma 1187, ~80px shorter so the stand fits with room to spare when pinned */
+  .nw-action-body { color: var(--fg-tertiary-dark); width: 460px; max-width: 100%; }
+
+  .nw-laptop-track {
+    --w: calc(min(100cqw, 1600px) - 88px); /* content width: page capped at 1600, 44px margins */
+    --u: calc(var(--w) / 1270); /* 1 Figma px */
     width: 100%;
-    height: calc(var(--w) * 870 / 1187 + 80vh);
+    height: calc(var(--u) * 690 + 90vh); /* laptop + 90vh of scroll while pinned */
+    /* The tilted lid's top edge sits ~173 Figma px below the stage top; pull the track up by that much
+       so the tilted laptop starts the same 88px gap under the copy. The copy has scrolled away by the
+       time the screen straightens up into that space */
+    margin-top: calc(var(--u) * -173);
   }
-  .nw-action-stage {
+  .nw-laptop-stage {
     position: sticky;
-    top: calc(96px - var(--w) * 25 / 1187);
+    top: max(112px, calc((100vh - var(--u) * 690) / 2)); /* centred in the viewport, well clear of the nav */
     display: flex; justify-content: center;
   }
-  /* Soft contact shadow under the stand (foot x 464–726, bottom y 843 of the 1187×870 export).
-     It scales with the monitor (JS sets --s on the stage) around the same point: the bezel top.
-     The export has an opaque white background, so the shadow sits ON TOP and multiplies. */
-  .nw-action-stage::before {
-    /* Matches Figma "Contact shadow (adjust layer opacity)": 369×92 under the 1187-wide mockup,
-       centre 13px above the foot, layer opacity 75%, layer blur 20 (≈ CSS blur 10px), multiply */
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: calc(var(--w) * 784 / 1187);
-    width: calc(var(--w) * 369 / 1187);
-    height: calc(var(--w) * 92 / 1187);
-    transform: translateX(-50%) scale(var(--s, 1));
-    transform-origin: 50% calc(var(--w) * 25 / 1187 - var(--w) * 784 / 1187);
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0.37) 60%, transparent);
-    opacity: 0.75;
-    filter: blur(10px);
-    mix-blend-mode: multiply;
-    z-index: 1;
-    pointer-events: none;
-  }
-  .nw-action-mockup {
+  .nw-laptop {
+    --q: calc(1 - var(--p, 1)); /* 1 = start (tilted), 0 = end (flat) */
+    position: relative;
     width: var(--w);
-    height: auto;
-    display: block;
-    transform: scale(var(--s, 1));
-    transform-origin: 50% 2.874%; /* bezel top edge, horizontally centred */
+    display: flex; flex-direction: column; align-items: center;
+    perspective: calc(var(--u) * 1600);
+    perspective-origin: 50% 100%;
+    /* Only the lid tilts, on the hinge. The laptop itself never moves: the base keeps its final
+       position the whole time and the screen swings up to face you */
+  }
+  .nw-laptop-lid {
+    position: relative;
+    transform-origin: 50% 100%;
+    transform: rotateX(calc(28deg * var(--q)));
     will-change: transform;
+    width: calc(var(--u) * 1120);
+    padding: calc(var(--u) * 22) calc(var(--u) * 16) calc(var(--u) * 26);
+    background: #141414; /* Figma hex, darker than Nebula Grayscale/800 */
+    border-radius: calc(var(--u) * 22);
+    box-shadow: inset 0 0 0 1.5px #262626; /* Figma hex edge */
+  }
+  .nw-laptop-cam {
+    position: absolute; left: 50%; top: calc(var(--u) * 8);
+    width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin-left: calc(var(--u) * -3);
+    border-radius: 50%; background: #333333;
+  }
+  .nw-laptop-screen { display: block; width: 100%; height: auto; aspect-ratio: 1088 / 616; border-radius: calc(var(--u) * 6); }
+  .nw-laptop-hinge {
+    width: calc(var(--u) * 1080); height: calc(var(--u) * 6);
+    background: #1d1d1d; border-radius: 0 0 2px 2px; /* Grayscale/800 */
+  }
+  .nw-laptop-base {
+    /* Exported from Figma (Base 18809:5177 at 2x: fill, notch, base edge and base shading), so it
+       matches the design exactly */
+    width: 100%; height: calc(var(--u) * 20);
+    background: url("assets/network/tp/laptop-base.png") center / 100% 100% no-repeat;
   }
 
   /* ── Connect the story + closing CTA card (Figma 17477:1601) ── */
@@ -690,16 +713,12 @@
     .nw-h2 { font-size: 44px; letter-spacing: -1.32px; }
     .nw-body-l { font-size: 18px; letter-spacing: -0.18px; }
 
-    /* Hero: copy on top (left-aligned), mosaic below: street | monitor + portrait */
-    .nw-hero { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 64px; padding: 120px 30px 44px; }
+    /* Hero: copy on top, the grid as a band below it, full width (no Figma frame yet: proposal) */
+    .nw-hero { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 120px 30px 0; }
     .nw-hero-content { gap: 40px; }
     .nw-hero-heading { font-size: 56px; letter-spacing: -1.68px; }
     .nw-hero-body { width: 380px; }
-    .nw-mosaic { flex: none; height: 460px; gap: 16px; align-items: stretch; }
-    .nw-mosaic-col { gap: 16px; }
-    .nw-tile--tall { height: auto; }
-    .nw-tile--mockup img { left: -101px; top: -62px; }
-    .nw-tile--portrait img { object-position: 50% 50%; } /* architecture tile: centred crop on the 412×222 tile */
+    .nw-grid { position: relative; top: auto; right: auto; bottom: auto; width: calc(100% + 60px); margin: 56px -30px 0; height: 384px; }
 
     /* What is: three cards stay in one row */
     .nw-what { padding: 96px 30px; gap: 48px; }
@@ -747,12 +766,11 @@
     .nw-step-desc { width: var(--wt); }
     .nw-how-visual { flex: none; width: 100%; }
 
-    /* See it in action: the monitor spans the 840 content width */
-    .nw-action { padding: 96px 0 80px; gap: 56px; }
+    /* See it in action: the laptop spans the content width */
+    .nw-action { padding: 96px 0; gap: 64px; }
     .nw-action .nw-section-header { width: 100%; padding: 0 30px; }
     .nw-action-body { width: 360px; }
-    .nw-action-track { --w: calc(100vw - 60px); } /* Figma tablet: monitor 840 wide */
-    .nw-action-stage { top: calc(84px - var(--w) * 25 / 1187); } /* bezel 24px under the 60px nav */
+    .nw-laptop-track { --w: calc(100vw - 60px); }
 
     /* Closing CTA */
     .nw-story { padding: 30px; }
@@ -770,15 +788,11 @@
     .nw-body-l { font-size: 16px; letter-spacing: -0.16px; }
     .nw-br-m { display: inline; }
 
-    /* Hero: monitor + portrait on the left, street centred on the right (negative space right) */
-    .nw-hero { padding: 100px 20px 48px; gap: 48px; }
+    /* Hero: copy on top, grid band below */
+    .nw-hero { padding: 100px 20px 0; }
     .nw-hero-heading { font-size: 40px; letter-spacing: -1.2px; }
     .nw-hero-body { width: 338px; }
-    .nw-mosaic { flex-direction: row-reverse; align-items: center; gap: 12px; }
-    .nw-mosaic-col { gap: 12px; }
-    .nw-tile--tall { flex: 1 1 0; height: 224px; }
-    .nw-tile--mockup img { left: -92px; top: -54px; width: 672px; }
-    .nw-tile--portrait img { object-position: 50% 50%; }
+    .nw-grid { width: calc(100% + 40px); margin: 40px -20px 0; height: 288px; }
 
     .nw-what { padding: 80px 20px 64px; gap: 40px; }
     .nw-what-body { width: 343px; }
@@ -837,12 +851,12 @@
     .nw-how-visual[data-step="2"] .nw-how-diagram--m .nw-how-box { left: 114px; top: 186px; width: 132px; height: 132px; }
     .nw-how-visual[data-step="3"] .nw-how-diagram--m .nw-how-box { left: 96px; top: 38px; transform: none; }
 
-    /* See it in action: the monitor runs edge to edge */
-    .nw-action { padding: 64px 0 48px; gap: 40px; }
+    /* See it in action: the laptop base runs edge to edge */
+    .nw-action { padding: 64px 0; gap: 48px; }
     .nw-action .nw-section-header { padding: 0 20px; }
     .nw-action .nw-h2 { white-space: normal; width: 300px; }
     .nw-action-body { width: 321px; }
-    .nw-action-track { --w: 100vw; } /* Figma mobile: monitor 400 wide, edge to edge */
+    .nw-laptop-track { --w: 100vw; height: calc(var(--u) * 690 + 40vh); }
 
     .nw-story { padding: 0 20px 20px; }
     .nw-cta { height: auto; padding: 88px 44px; }
@@ -891,13 +905,7 @@
       <a href="#how-it-works" class="nw-btn nw-btn--ghost">See how it works</a>
     </div>
   </div>
-  <div class="nw-mosaic" aria-hidden="true">
-    <div class="nw-tile nw-tile--tall" style="--n:0"><img src="assets/network/tp/hero-tile-people.jpg" alt=""></div>
-    <div class="nw-mosaic-col">
-      <div class="nw-tile nw-tile--portrait" style="--n:1"><img src="assets/network/tp/hero-tile-architecture.jpg" alt=""></div>
-      <div class="nw-tile nw-tile--mockup" style="--n:2"><img src="assets/network/tp/hero-mockup-full.png" alt=""></div>
-    </div>
-  </div>
+  <div class="nw-grid" aria-hidden="true"></div>
 </section>
 
 <!-- ── What is Ondo Network ── -->
@@ -1153,12 +1161,19 @@
     <p class="nw-eyebrow">See it in action</p>
     <h2 class="nw-h2">Already powering Ondo Perps</h2>
     <p class="nw-body-l nw-action-body">Ondo Network’s first live application brings its infrastructure to perpetual futures trading.</p>
-    <a href="#" class="nw-btn nw-btn--dark">Explore Ondo Perps</a>
+    <a href="#" class="nw-btn nw-btn--white">Explore Ondo Perps</a>
   </div>
-  <div class="nw-action-track">
-    <div class="nw-action-stage">
-      <img class="nw-action-mockup" src="assets/network/tp/action-mockup.png" width="1187" height="870" alt="Ondo Perps trading interface on a desktop monitor">
+  <div class="nw-laptop-track">
+   <div class="nw-laptop-stage">
+    <div class="nw-laptop">
+      <div class="nw-laptop-lid">
+        <span class="nw-laptop-cam" aria-hidden="true"></span>
+        <img class="nw-laptop-screen" src="assets/network/tp/action-screen.jpg" width="2176" height="1232" alt="Ondo Perps trading interface on a laptop">
+      </div>
+      <div class="nw-laptop-hinge" aria-hidden="true"></div>
+      <div class="nw-laptop-base" aria-hidden="true"></div>
     </div>
+   </div>
   </div>
 </section>
 
@@ -1254,137 +1269,161 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
 </footer>
 
 <script>
-// ── Hero tiles: motion options (TEMPORARY switch, top right: v1 · v2 · v3, to help choose) ──
-// Default is v1 (glide). Pick another with the switch or with ?hero=v2 / ?hero=v3 in the URL (shareable).
-// Once one is chosen: keep its function, drop the other, the switch markup/CSS and the URL handling.
+// ── Hero grid + trails (Figma 18726:4458) ──
+// Builds the grid to fit its box, anchored to the right edge like Figma: 40px squares on a 48px pitch,
+// rightmost square 4px from the edge, the two left columns smaller (32, 24) and fainter.
+// Rest state = the Figma frame: five trails, cells relative to the head 0 → Purple/500, -1 → Purple/400,
+// -3 → Purple/300, -6 → Green/50. Reduced motion shows the rest state, static.
 //
-// v1 · GLIDE (default) · long glide + right-to-left wipe, answering Tudor's "doesn't convey speed"
-//   SPEC: tile x: 280px → 0; mask clipPath "inset(0% 0% 0% 100% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
-//     transition { duration: 0.6, ease: [0.22, 1, 0.36, 1] } (ease-out quint, both)
-//     order: street, portrait, monitor, 0.07s apart; delay 0.3s on load; once at 25% in view; off with reduced motion
-//
-// v2 · SQUARES · "squares expanding" (from Sargam's comment)
-//   The mosaic is born as a miniature of itself: one small square per tile, clustered where the gutters cross,
-//   pops in one by one; then the three squares expand together into the full tiles.
-//   squares:   48×48px, radius 8, each in the corner of its tile nearest the point where the gutters cross
-//              (the tall tile's square is vertically centred on that point), so they sit one gutter apart
-//   appear:    clipPath from a 0×0 point at the square's centre → the square
-//              transition { type: "spring", bounce: 0, duration: 0.24 }, 0.1s between squares
-//   order:     by position, left → right then top → bottom
-//   hold:      0.08s after the last square appears
-//   expand:    clipPath square → "inset(0 round 24px)", all three together, radius 8 → 24
-//              transition { type: "spring", bounce: 0, duration: 0.7 }
-//   delay:     0.32s on load (after the headline); 0 when triggered by scroll
-//   corners:   while masked, the tiles drop their CSS radius and the clip-path draws it (keeps the squares at 8px)
-//   The spring is approximated with a CSS linear() curve (--spring in the CSS).
+// Motion: bursts and pauses. A burst = the five trails ease off the right edge and glide back in from
+// the left, settling into their Figma cells. Then 3–5s of calm where the
+// Figma frame holds. Random blocks light up and fade all the time. Speed reads through the contrast with the stillness.
+// Pauses stretch to 6–9s when the visitor hasn't moved for a while; everything stops off screen.
 (function () {
+  const box = document.querySelector('.nw-grid');
+  if (!box) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mosaic = document.querySelector('.nw-mosaic');
-  const tiles = [...mosaic.querySelectorAll('.nw-tile')];
-  const single = mosaic.querySelector('.nw-tile--tall');
-  const stacked = [...mosaic.querySelectorAll('.nw-mosaic-col .nw-tile')];
-  const pos = (t) => t.getBoundingClientRect();
-  const onLoad = () => performance.now() < 1500;
+  const TRAILS = [ // Figma: row, head column (big columns from 0)
+    { row: 3, head: 8 }, { row: 7, head: 10 }, { row: 8, head: 4 }, { row: 12, head: 9 }, { row: 15, head: 6 },
+  ];
+  const OFFSETS = [[0, '5'], [-1, '4'], [-3, '3'], [-6, 'g']];
+  let cells = [], nBig = 0, nRows = 0, timers = [], trails = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const rand = (a, b) => a + Math.random() * (b - a);
 
-  function glide() {
-    const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)', DUR = 600, STAGGER = 70, SHIFT = 280; // quint-out: softer start than expo, so the glide reads smooth
-    const start = onLoad() ? 300 : 0;
-    const tall = (t) => t.classList.contains('nw-tile--tall');
-    const ordered = [...tiles].sort((a, b) => (tall(b) - tall(a)) || (pos(a).top - pos(b).top));
-    ordered.forEach((t, i) => {
-      t.animate([
-        { transform: `translate3d(${SHIFT}px, 0, 0)`, clipPath: 'inset(0% 0% 0% 100% round 24px)' },
-        { transform: 'translate3d(0, 0, 0)', clipPath: 'inset(0% 0% 0% 0% round 24px)' }
-      ], { duration: DUR, delay: start + i * STAGGER, easing: EASE, fill: 'backwards' });
-    });
+  // Desktop: the grid scales with the hero's height (Figma: 18 rows in 850px, 620 wide), so it reads
+  // the same on any screen. Tablet/mobile band: 1:1.
+  const hero = box.closest('.nw-hero');
+  function scale() {
+    if (getComputedStyle(box).position !== 'absolute') { box.style.width = ''; return 1; }
+    // 620 Figma px + one extra 48px column on the right, so the trails closest to the edge get some air.
+    // Sized by height only: on narrower screens it simply runs behind the copy as a grey background.
+    const k = Math.max(0.75, Math.min(hero.clientHeight / 850, 1.6));
+    box.style.width = Math.round(668 * k) + 'px';
+    return k;
   }
 
-  // v3 · SPLIT · each card opens from its horizontal centre line, up and down at once; the photo inside doesn't move
-  //   SPEC: mask clipPath "inset(50% 0% 50% 0% round 24px)" → "inset(0% 0% 0% 0% round 24px)"
-  //     transition { duration: 0.7, ease: [0.16, 1, 0.3, 1] } (ease-out expo)
-  //     order: street, portrait, monitor, 0.18s apart; delay 0.3s on load; once at 25% in view
-  function split() {
-    const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)', DUR = 700, STAGGER = 180;
-    const start = onLoad() ? 300 : 0;
-    const tall = (t) => t.classList.contains('nw-tile--tall');
-    const ordered = [...tiles].sort((a, b) => (tall(b) - tall(a)) || (pos(a).top - pos(b).top));
-    ordered.forEach((t, i) => {
-      t.animate([
-        { clipPath: 'inset(50% 0% 50% 0% round 24px)' },
-        { clipPath: 'inset(0% 0% 0% 0% round 24px)' }
-      ], { duration: DUR, delay: start + i * STAGGER, easing: EASE, fill: 'backwards' });
-    });
+  function build() {
+    const k = scale();
+    const W = box.clientWidth, H = box.clientHeight;
+    const P = 48 * k, S = 40 * k;
+    box.style.setProperty('--r', (9 * k).toFixed(1) + 'px');
+    box.textContent = '';
+    nBig = Math.max(1, Math.floor((W - 44 * k) / P + 0.05) - 1); // +0.05: rounding the width must not drop a column
+    const right = W - 4 * k, xs = [];
+    for (let c = 0; c < nBig; c++) xs.push({ x: right - S - (nBig - 1 - c) * P, s: S });
+    xs.unshift({ x: xs[0].x - 44 * k, s: 32 * k, sm: true });
+    xs.unshift({ x: xs[1].x - 88 * k, s: 24 * k, sm: true });
+    nRows = Math.ceil((H + 7 * k) / P);
+    cells = [];
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < nRows; r++) {
+      const cy = 13 * k + r * P, row = [];
+      xs.forEach((c) => {
+        const el = document.createElement('i');
+        if (c.sm) el.className = 'sm';
+        el.style.cssText = `left:${c.x.toFixed(1)}px;top:${(cy - c.s / 2).toFixed(1)}px;width:${c.s.toFixed(1)}px;height:${c.s.toFixed(1)}px`;
+        frag.appendChild(el); row.push(el);
+      });
+      cells.push(row);
+    }
+    box.appendChild(frag);
+    const used = new Set(); // spread the Figma rows (of 18) over the rows there are, so trails cover the height
+    trails = TRAILS.map((t) => ({ ...t, row: Math.round(t.row / 17 * (nRows - 1)) }))
+      .filter((t) => !used.has(t.row) && used.add(t.row))
+      .map((t) => ({ ...t, head: Math.min(t.head, nBig - 1) }));
+    // trail rows switch fast, so the gaps inside a trail (off cells between the lit ones) stay readable in motion
+    trails.forEach((t) => cells[t.row].forEach((el) => el.classList.add('tr')));
+  }
+  const cell = (row, col) => cells[row] && cells[row][col + 2]; // col -2, -1 = small columns
+  const set = (el, c) => { if (!el) return; if (c) el.dataset.c = c; else delete el.dataset.c; };
+  const paint = (t, on) => OFFSETS.forEach(([o, c]) => set(cell(t.row, t.head + o), on ? c : null));
+
+  // Shared: ambient activity (scattered cells glow faintly and fade) and fast streaks
+  // (one lit head racing along a row; the cells behind it cool down, so the fade draws the tail).
+  const STEP = 30; // ms per column at full speed
+  let lastInput = Date.now();
+  ['pointermove', 'scroll', 'keydown', 'touchstart'].forEach((e) => addEventListener(e, () => { lastInput = Date.now(); }, { passive: true }));
+  const pause = () => (Date.now() - lastInput > 8000 ? rand(6000, 9000) : rand(3000, 5000));
+
+  // A burst: each trail eases out of its cell, accelerates off the right edge, comes back in from the
+  // left at full speed and decelerates into its Figma cell (on load: only the way in). Lit cells fade
+  // in fast and cool down slowly (CSS), which blends the column-by-column steps into a glide.
+  // Quick ease on both ends: speed up over the first ~15% of the way, brake over the last ~15%
+  const easeIn = (p) => (p > 0.15 ? 0.7 : 0.7 + 0.8 * ((0.15 - p) / 0.15) ** 2);
+  // Full speed almost all the way, short brake over the last columns only (slow steps read as
+  // stutter on a grid), then the head "clicks" into its cell
+  const easeOut = (p) => (p < 0.85 ? 0.7 : 0.7 + 0.8 * ((p - 0.85) / 0.15) ** 2);
+  const span = (from, to, delay) => { let d = 0; for (let h = from; h < to; h++) d += STEP * delay((h - from) / (to - from)); return d; };
+  function run(t, from, to, delay, then) {
+    const step = (h) => {
+      paint(t, false); t.head = h; paint(t, true);
+      if (h >= to) return then();
+      later(() => step(h + 1), STEP * delay((h - from) / (to - from)));
+    };
+    step(from);
   }
 
-  function squares() {
-    const SPRING = getComputedStyle(document.documentElement).getPropertyValue('--spring').trim();
-    const S = 48, R0 = 8, APPEAR = 240, STAGGER = 100, HOLD = 80, EXPAND = 700;
-    const a = single.getBoundingClientRect();
-    const [t0, b0] = stacked.map(pos);
-    const o = { x: a.left < t0.left ? (a.right + t0.left) / 2 : (t0.right + a.left) / 2, y: (t0.bottom + b0.top) / 2 };
-    const square = (r) => ({
-      left: r.right <= o.x ? r.right - S : r.left,
-      top: r.bottom <= o.y ? r.bottom - S : r.top >= o.y ? r.top : o.y - S / 2
-    });
-    const box = (r, x, y, w, h, rad) =>
-      `inset(${y - r.top}px ${r.right - (x + w)}px ${r.bottom - (y + h)}px ${x - r.left}px round ${rad}px)`;
-    const delay = onLoad() ? 320 : 0;
-    const ordered = [...tiles].sort((a, b) => (Math.round(pos(a).left) - Math.round(pos(b).left)) || (pos(a).top - pos(b).top));
-    const expandAt = (tiles.length - 1) * STAGGER + APPEAR + HOLD, total = expandAt + EXPAND;
-    mosaic.classList.add('is-masked');
-    ordered.forEach((t, i) => {
-      const r = pos(t), q = square(r);
-      const dot = box(r, q.left + S / 2, q.top + S / 2, 0, 0, 0);
-      const sq = box(r, q.left, q.top, S, S, R0);
-      const st = i * STAGGER;
-      t.animate([
-        { clipPath: dot, offset: 0 },
-        { clipPath: dot, offset: st / total, easing: SPRING },
-        { clipPath: sq, offset: (st + APPEAR) / total },
-        { clipPath: sq, offset: expandAt / total, easing: SPRING },
-        { clipPath: 'inset(0px 0px 0px 0px round 24px)', offset: 1 }
-      ], { duration: total, delay, fill: 'both' });
-    });
+  // A burst: the trails leave one by one (staggered, off the right edge), then come back in from the
+  // left timed so they all land in their Figma cells at the same moment.
+  function burst(first) {
+    const rest = trails.map((t) => t.head);
+    const enterAll = () => {
+      const d = trails.map((t, i) => span(-2, rest[i], easeOut)), longest = Math.max(...d);
+      let left = trails.length;
+      trails.forEach((t, i) => later(() => run(t, -2, rest[i], easeOut, () => {
+        const el = cell(t.row, t.head);
+        if (el) { el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); }
+        if (!--left) calm();
+      }), longest - d[i]));
+    };
+    if (first) return enterAll();
+    let out = trails.length;
+    trails.forEach((t) => later(() => run(t, t.head, nBig + 6, easeIn, () => { if (!--out) enterAll(); }), rand(0, 180)));
   }
 
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // switch reloads always land on the hero
-  const MOTIONS = { v1: { label: 'v1', run: glide }, v2: { label: 'v2', run: squares }, v3: { label: 'v3', run: split } }; // v1 = glide, v2 = squares, v3 = split
-  let current = new URLSearchParams(location.search).get('hero');
-  if (!MOTIONS[current]) current = 'v1';
-
-  function play() {
-    tiles.forEach((t) => t.getAnimations().forEach((an) => an.cancel()));
-    mosaic.classList.remove('is-pending', 'is-masked');
-    if (!reduced) MOTIONS[current].run();
+  // Random blocks light up and fade all the time, bursts included (never on trail rows), from 0.1s
+  // after the first landing. ~18 a second, as dense as the pause used to be.
+  let blocksOn = false;
+  function blocks() {
+    let el, tries = 0; // pick a free cell (not lit, not on a trail row)
+    do el = cell(Math.floor(Math.random() * nRows), Math.floor(rand(-2, nBig)));
+    while ((!el || el.dataset.c || el.classList.contains('tr')) && ++tries < 12);
+    if (tries < 12) {
+      const r = Math.random(), c = r < 0.55 ? 'f' : r < 0.85 ? '3' : 'g';
+      set(el, c);
+      later(() => el.dataset.c === c && set(el, null), rand(350, 700));
+    }
+    later(blocks, rand(25, 85));
+  }
+  // The pause: the Figma frame holds, then the next burst
+  function calm() {
+    if (!blocksOn) { blocksOn = true; later(blocks, 100); }
+    later(() => burst(false), pause());
   }
 
-  // Temporary switch
-  const bar = document.createElement('div');
-  bar.className = 'hero-switch';
-  bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', 'Hero motion (temporary)');
-  bar.innerHTML =
-    Object.entries(MOTIONS).map(([k, m]) => `<button type="button" data-hero="${k}">${m.label}</button>`).join('');
-  document.body.appendChild(bar);
-  const sync = () => bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hero === current)));
-  sync();
-  bar.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    // Reload the page at the top so the hero copy and the tiles play together, as on a real first visit
-    const u = new URL(location.href);
-    b.dataset.hero === 'v1' ? u.searchParams.delete('hero') : u.searchParams.set('hero', b.dataset.hero);
-    u.hash = '';
-    history.scrollRestoration = 'manual';
-    location.assign(u);
-  });
+  let running = false;
+  function start() {
+    timers.forEach(clearTimeout); timers = []; blocksOn = false;
+    build();
+    if (reduced || !running) { trails.forEach((t) => paint(t, true)); return; }
+    later(() => burst(true), 400);
+  }
+  // Only animate while the hero is on screen
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting === running) return;
+    running = e.isIntersecting;
+    if (cells.length) start();
+  }).observe(hero);
 
-  if (reduced) return;
-  mosaic.classList.add('is-pending');
-  new IntersectionObserver(([e], ob) => {
-    if (!e.isIntersecting) return;
-    ob.disconnect();
-    play();
-  }, { threshold: 0.25 }).observe(mosaic);
+  // Rebuild when the hero changes size (width or height: 100vh/dvh), debounced
+  let size = '', rt;
+  new ResizeObserver(() => {
+    const now = hero.clientWidth + 'x' + hero.clientHeight;
+    if (now === size) return;
+    size = now;
+    clearTimeout(rt); rt = setTimeout(start, cells.length ? 150 : 0);
+  }).observe(hero);
 })();
 
 // ── Comparison rows ──
@@ -1519,25 +1558,22 @@ Important Information Regarding Ondo Stocks on Binance's Multilateral Trading Fa
   }, { threshold: 0.4 }).observe(module);
 })();
 
-// ── See it in action: scale the monitor with scroll while its stage is pinned ──
-// Start scale puts the monitor's bezel (x 54–1131.5 of the export's 1187px width) 80px from
-// each side of the viewport; it eases down to 1 (1073px wide) over the track's 80vh of scroll.
+// ── See it in action: scroll turns the laptop from tilted to facing you ──
+// The laptop scrolls up still tilted; once its stage pins, --p runs 0 → 1 over 80% of the pinned
+// stretch (it turns to face you), then it holds flat for the rest.
 (function () {
-  const track = document.querySelector('.nw-action-track');
-  const stage = track.querySelector('.nw-action-stage');
-  const img = track.querySelector('.nw-action-mockup');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ease = (t) => 1 - Math.pow(1 - t, 3);
-
-  // Runs straight from the scroll event (already once per frame); cheap: two reads, one write
+  const track = document.querySelector('.nw-laptop-track');
+  if (!track) return;
+  const stage = track.querySelector('.nw-laptop-stage');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // --p defaults to 1: flat
+  const ease = (t) => t * t * (3 - 2 * t); // ease in-out: starts gently right as it pins
   function update() {
     const r = track.getBoundingClientRect();
     const pinTop = parseFloat(getComputedStyle(stage).top);
-    const span = r.height - stage.offsetHeight;
-    const p = Math.min(1, Math.max(0, (pinTop - r.top) / span));
-    const bezelW = img.offsetWidth * 1077.5 / 1187;
-    const s0 = Math.max(1, Math.min(1.6, (innerWidth - 160) / bezelW));
-    stage.style.setProperty('--s', (s0 - (s0 - 1) * ease(p)).toFixed(4)); // inherited by the image and its shadow
+    const span = r.height - stage.offsetHeight;          // pinned scroll distance
+    // 0 until the stage pins (it rises tilted), then turns over the first 80% of the pin and holds flat
+    const p = Math.min(1, Math.max(0, (pinTop - r.top) / (span * 0.8)));
+    stage.style.setProperty('--p', ease(p).toFixed(4));
   }
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
